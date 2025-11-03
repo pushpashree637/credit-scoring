@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Credit Score Analysis Results</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #0f1f3d;
+      color: #fff;
+      text-align: center;
+      margin: 0;
+      padding: 0;
+    }
+
+    h1 {
+      margin-top: 40px;
+      font-size: 2.5rem;
+      color: #f9fafb;
+    }
+
+    h2 {
+      margin: 40px 0 20px;
+      color: #b3c7f9;
+    }
+
+    table {
+      width: 90%;
+      margin: 0 auto 40px;
+      border-collapse: collapse;
+      background-color: #1b2b52;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    th, td {
+      padding: 12px 16px;
+      text-align: center;
+      border-bottom: 1px solid #2c3e75;
+      cursor: pointer;
+    }
+
+    th {
+      background-color: #2a3c67;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    tr:hover {
+      background-color: #324a80;
+    }
+
+    .approved { color: #16ff4f; font-weight: bold; }
+    .waiting { color: #ffc107; font-weight: bold; }
+    .declined { color: #ff4d4d; font-weight: bold; }
+
+    .btn {
+      display: inline-block;
+      margin: 15px 10px;
+      padding: 10px 20px;
+      background: #00c853;
+      color: white;
+      text-decoration: none;
+      border-radius: 6px;
+      transition: 0.3s;
+    }
+
+    .btn:hover { background: #009624; }
+
+    footer {
+      margin: 30px 0;
+      font-size: 14px;
+      color: #c0c8e2;
+    }
+
+    /* Popup Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      padding-top: 100px;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+      background-color: rgba(0, 0, 0, 0.8);
+    }
+
+    .modal-content {
+      background-color: #1b2b52;
+      margin: auto;
+      padding: 20px;
+      border: 1px solid #888;
+      width: 50%;
+      border-radius: 10px;
+      color: #fff;
+      text-align: left;
+      animation: fadeIn 0.3s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .close {
+      color: #aaa;
+      float: right;
+      font-size: 24px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .close:hover { color: #fff; }
+  </style>
+</head>
+<body>
+  <h1>📊 Credit Score Analysis Results</h1>
+  <p>Here’s a detailed analysis of your uploaded data</p>
+
+  <h2>✔️ Top 10 Applicants</h2>
+  <table>
+    <tr>
+      <th>Rank</th>
+      <th>Name</th>
+      <th>Credit Score</th>
+      <th>Score %</th>
+      <th>Status</th>
+    </tr>
+    {% for row in top10 %}
+    <tr onclick="showDetails(`{{ row['Name'] }}`, `{{ row['Credit Score'] }}`, `{{ row['Score%'] }}`, `{{ row['Status'] }}`, `{{ row['Age'] }}`, `{{ row['Income'] }}`)">
+      <td>{{ row['Rank'] }}</td>
+      <td>{{ row['Name'] }}</td>
+      <td>{{ row['Credit Score'] }}</td>
+      <td>{{ row['Score%'] }}</td>
+      <td class="{{ row['Status']|lower }}">{{ row['Status'] }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <h2>⏳Waiting Applicants...</h2>
+  <table>
+    <tr>
+      <th>Rank</th>
+      <th>Name</th>
+      <th>Credit Score</th>
+      <th>Score %</th>
+      <th>Status</th>
+    </tr>
+    {% for row in waiting %}
+    <tr onclick="showDetails(`{{ row['Name'] }}`, `{{ row['Credit Score'] }}`, `{{ row['Score%'] }}`, `{{ row['Status'] }}`, `{{ row['Age'] }}`, `{{ row['Income'] }}`)">
+      <td>{{ row['Rank'] }}</td>
+      <td>{{ row['Name'] }}</td>
+      <td>{{ row['Credit Score'] }}</td>
+      <td>{{ row['Score%'] }}</td>
+      <td class="{{ row['Status']|lower }}">{{ row['Status'] }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <h2>📉 Bottom 5 Applicants</h2>
+  <table>
+    <tr>
+      <th>Rank</th>
+      <th>Name</th>
+      <th>Credit Score</th>
+      <th>Score %</th>
+      <th>Status</th>
+    </tr>
+    {% for row in bottom5 %}
+    <tr onclick="showDetails(`{{ row['Name'] }}`, `{{ row['Credit Score'] }}`, `{{ row['Score%'] }}`, `{{ row['Status'] }}`, `{{ row['Age'] }}`, `{{ row['Income'] }}`)">
+      <td>{{ row['Rank'] }}</td>
+      <td>{{ row['Name'] }}</td>
+      <td>{{ row['Credit Score'] }}</td>
+      <td>{{ row['Score%'] }}</td>
+      <td class="{{ row['Status']|lower }}">{{ row['Status'] }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <a href="/" class="btn">⬅ Back to Home</a>
+  <a href="/download" class="btn">⬇ Download Results</a>
+
+  <footer>© 2025 Credit Analyzer | Designed with ❤️ for professionals</footer>
+
+  <!-- Popup Modal -->
+  <div id="detailModal" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="closeModal()">&times;</span>
+      <h3>Applicant Details</h3>
+      <p><b>Name:</b> <span id="dName"></span></p>
+      <p><b>Credit Score:</b> <span id="dScore"></span></p>
+      <p><b>Score %:</b> <span id="dPercent"></span></p>
+      <p><b>Status:</b> <span id="dStatus"></span></p>
+      <p><b>Age:</b> <span id="dAge"></span></p>
+      <p><b>Income:</b> ₹<span id="dIncome"></span></p>
+    </div>
+  </div>
+
+  <script>
+    function showDetails(name, score, percent, status, age, income) {
+      document.getElementById("dName").innerText = name;
+      document.getElementById("dScore").innerText = score;
+      document.getElementById("dPercent").innerText = percent;
+      document.getElementById("dStatus").innerText = status;
+      document.getElementById("dAge").innerText = age;
+      document.getElementById("dIncome").innerText = income;
+      document.getElementById("detailModal").style.display = "block";
+    }
+
+    function closeModal() {
+      document.getElementById("detailModal").style.display = "none";
+    }
+
+    window.onclick = function(event) {
+      const modal = document.getElementById("detailModal");
+      if (event.target == modal) {
+        modal.style.display = "none";
+      }
+    }
+  </script>
+</body>
+</html>

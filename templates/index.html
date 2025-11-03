@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Credit Score Analyzer</title>
+    <style>
+        body {
+            font-family: "Poppins", sans-serif;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        h1 {
+            font-size: 2.6rem;
+            margin-bottom: 20px;
+            text-shadow: 0 3px 6px rgba(0,0,0,0.4);
+            animation: fadeIn 1.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .upload-container {
+            background: rgba(255, 255, 255, 0.15);
+            border: 2px dashed rgba(255,255,255,0.6);
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            width: 400px;
+            transition: all 0.3s ease;
+        }
+
+        .upload-container.dragover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        label {
+            display: inline-block;
+            padding: 10px 20px;
+            background: #fff;
+            color: #2a5298;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        label:hover {
+            background: #2a5298;
+            color: #fff;
+        }
+
+        #file-name {
+            margin-top: 10px;
+            font-size: 0.9rem;
+        }
+
+        .btn {
+            margin-top: 20px;
+            padding: 10px 25px;
+            border: none;
+            border-radius: 8px;
+            background: #00e676;
+            color: black;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn:hover {
+            background: #00c853;
+        }
+
+        #preview {
+            margin-top: 25px;
+            width: 100%;
+            max-height: 180px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            color: white;
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            padding: 6px;
+        }
+
+        .alert {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .alert.success {
+            background-color: rgba(76, 175, 80, 0.8);
+        }
+
+        .alert.error {
+            background-color: rgba(244, 67, 54, 0.8);
+        }
+
+        .loader {
+            margin-top: 20px;
+            border: 5px solid rgba(255,255,255,0.2);
+            border-top: 5px solid #fff;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <h1>Credit Score Analyzer</h1>
+
+    <form id="uploadForm" action="/results" method="post" enctype="multipart/form-data">
+        <div class="upload-container" id="drop-area">
+            <p>📁 Drag & Drop your CSV file here or click below</p>
+            <input type="file" id="fileInput" name="file" accept=".csv" required>
+            <label for="fileInput">Choose File</label>
+            <p id="file-name"></p>
+            <div class="alert" id="alert-box"></div>
+            <div id="preview"></div>
+            <button type="submit" class="btn">Analyze Results</button>
+            <div class="loader" id="loader"></div>
+        </div>
+    </form>
+
+    <script>
+        const dropArea = document.getElementById("drop-area");
+        const fileInput = document.getElementById("fileInput");
+        const fileName = document.getElementById("file-name");
+        const alertBox = document.getElementById("alert-box");
+        const preview = document.getElementById("preview");
+        const loader = document.getElementById("loader");
+
+        // Drag & Drop
+        dropArea.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            dropArea.classList.add("dragover");
+        });
+        dropArea.addEventListener("dragleave", () => dropArea.classList.remove("dragover"));
+        dropArea.addEventListener("drop", (e) => {
+            e.preventDefault();
+            dropArea.classList.remove("dragover");
+            const file = e.dataTransfer.files[0];
+            fileInput.files = e.dataTransfer.files;
+            handleFile(file);
+        });
+
+        fileInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
+
+        function handleFile(file) {
+            if (file && file.name.endsWith(".csv")) {
+                fileName.textContent = `✅ ${file.name}`;
+                alertBox.style.display = "none";
+                showPreview(file);
+            } else {
+                fileName.textContent = "";
+                alertBox.textContent = "❌ Please upload a valid CSV file.";
+                alertBox.className = "alert error";
+                alertBox.style.display = "block";
+                preview.style.display = "none";
+            }
+        }
+
+        // Preview first 5 rows of CSV
+        function showPreview(file) {
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const lines = e.target.result.split("\n").slice(0, 6);
+                const table = document.createElement("table");
+                table.innerHTML = lines
+                    .map((line, index) => {
+                        const cols = line.split(",");
+                        const tag = index === 0 ? "th" : "td";
+                        return `<tr>${cols.map(c => `<${tag}>${c.trim()}</${tag}>`).join("")}</tr>`;
+                    })
+                    .join("");
+                preview.innerHTML = "";
+                preview.appendChild(table);
+                preview.style.display = "block";
+            };
+            reader.readAsText(file);
+        }
+
+        // Loading animation on submit
+        document.getElementById("uploadForm").addEventListener("submit", () => {
+            loader.style.display = "block";
+        });
+    </script>
+</body>
+</html>
